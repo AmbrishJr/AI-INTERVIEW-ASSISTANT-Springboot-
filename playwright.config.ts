@@ -22,7 +22,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `JAVA_HOME=\${JAVA_HOME:-/opt/homebrew/opt/openjdk@21} ./mvnw -o spring-boot:run -Dspring-boot.run.profiles=dev`,
+      command: `JAVA_HOME=\${JAVA_HOME:-/opt/homebrew/opt/openjdk@17} ./mvnw -o spring-boot:run -Dspring-boot.run.profiles=dev`,
       url: `http://127.0.0.1:${BACKEND_PORT}/actuator/health`,
       reuseExistingServer: false,
       timeout: 180000,

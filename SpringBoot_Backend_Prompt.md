@@ -13,7 +13,7 @@ Work in phases, stop at each checkpoint, and explain what you built in simple te
 
 ## 2. Tech stack
 
-- Java 21 (LTS), Maven (with `mvnw` wrapper)
+- Java 17 (LTS), Maven (with `mvnw` wrapper)
 - Latest stable Spring Boot and a matching Spring AI version (check start.spring.io and the Spring AI docs, and state the versions you chose)
 - Spring Web, Spring Security, Spring Data JPA (Hibernate), Bean Validation, Spring Boot Actuator (health only)
 - PostgreSQL in production, H2 (PostgreSQL mode) for local runs without a DB and for tests

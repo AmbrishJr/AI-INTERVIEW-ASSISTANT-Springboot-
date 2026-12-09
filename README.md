@@ -1,6 +1,6 @@
 # AICoach — Java Full-Stack Version
 
-Java 21 + Spring Boot backend with the React/Vite frontend in the same project. It preserves the exact `/api/**` contract, session-cookie authentication, BCrypt `$2b$10$` compatibility, error shapes, and port (`3000`) of the Node/Express version, while adding Flyway-managed PostgreSQL persistence for interview session history.
+Java 17 + Spring Boot backend with the React/Vite frontend in the same project. It preserves the exact `/api/**` contract, session-cookie authentication, BCrypt `$2b$10$` compatibility, error shapes, and port (`3000`) of the Node/Express version, while adding Flyway-managed PostgreSQL persistence for interview session history.
 
 The SPA can run through Vite during development, or be packaged into the Spring Boot jar for a single deployable artifact at `http://localhost:3000`.
 
@@ -24,7 +24,7 @@ flowchart LR
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite 7, Tailwind CSS 4, wouter, TanStack Query, Recharts, Radix UI
-- **Java 21 (LTS)**, Maven (`./mvnw` wrapper), no Lombok (Java `record`s for DTOs, constructor injection only)
+- **Java 17 (LTS)**, Maven (`./mvnw` wrapper), no Lombok (Java `record`s for DTOs, constructor injection only)
 
 - **Spring Boot 3.4.5**: Web, Security, Data JPA (Hibernate), Bean Validation, Cache, Actuator (`/actuator/health`)
 - **Database**: PostgreSQL (production), H2 in PostgreSQL mode (local dev fallback & tests), **Flyway** migrations (`V1__create_users.sql`, `V2__create_interview_sessions.sql`)
@@ -36,12 +36,12 @@ flowchart LR
 
 ## Prerequisites
 
-- **Java 21** (`java -version` must report 21). On macOS with Homebrew:
+- **Java 17+** (`java -version` must report 17 or newer). On macOS with Homebrew:
   ```bash
-  brew install openjdk@21
-  export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+  brew install openjdk@17
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@17
   ```
-  If your default `java` is older, use `npm run dev:backend` — it finds JDK 21 automatically. The Maven build also fails with a clear "Java 21+ is required" message instead of a class-version error.
+  If your default `java` is older, use `npm run dev:backend` — it finds a supported JDK automatically. The Maven build also fails with a clear "Java 17+ is required" message instead of a class-version error.
 - **Node.js 20.19+ / 22+** and npm
 
 ---
@@ -59,9 +59,9 @@ Terminal 1 — backend on `http://localhost:3000` (H2 in-memory):
 ```bash
 npm run dev:backend
 ```
-This is equivalent to `./mvnw spring-boot:run` but automatically selects JDK 21. If you prefer Maven directly:
+This is equivalent to `./mvnw spring-boot:run` but automatically selects a supported JDK. If you prefer Maven directly:
 ```bash
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./mvnw spring-boot:run
+JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./mvnw spring-boot:run
 ```
 Logs a warning that users are kept in memory and lost on restart.
 
@@ -78,7 +78,7 @@ Using a Node-style `DATABASE_URL` (automatically translated to `jdbc:postgresql:
 ```bash
 DATABASE_URL=postgresql://aicoach:secret@localhost:5432/aicoach \
 GROQ_API_KEY=your_groq_key \
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./mvnw spring-boot:run
+JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./mvnw spring-boot:run
 ```
 Or use standard Spring properties (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
 

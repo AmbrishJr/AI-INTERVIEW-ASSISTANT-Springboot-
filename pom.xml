@@ -18,7 +18,7 @@
     <description>Spring Boot backend for AICoach - AI Interview Assistant</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>17</java.version>
     </properties>
 
     <dependencies>
@@ -95,15 +95,15 @@
                 <version>3.5.0</version>
                 <executions>
                     <execution>
-                        <id>enforce-java-21</id>
+                        <id>enforce-java-17</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>
                         <configuration>
                             <rules>
                                 <requireJavaVersion>
-                                    <version>[21,)</version>
-                                    <message>Java 21+ is required. Run `npm run dev:backend`, or set JAVA_HOME to a JDK 21 (for example: export JAVA_HOME=/opt/homebrew/opt/openjdk@21) and retry.</message>
+                                    <version>[17,)</version>
+                                    <message>Java 17+ is required. Run `npm run dev:backend`, or set JAVA_HOME to a JDK 17+ (for example: export JAVA_HOME=/opt/homebrew/opt/openjdk@17) and retry.</message>
                                 </requireJavaVersion>
                             </rules>
                         </configuration>
