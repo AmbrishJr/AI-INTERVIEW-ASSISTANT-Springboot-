@@ -17,7 +17,8 @@ public class CacheConfig {
         CaffeineCacheManager manager = new CaffeineCacheManager("techNews");
         manager.setCaffeine(Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofMinutes(5))
-                .maximumSize(10));
+                .maximumSize(10)
+                .recordStats());
         return manager;
     }
 }

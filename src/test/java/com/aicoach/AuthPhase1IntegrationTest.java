@@ -101,6 +101,10 @@ class AuthPhase1IntegrationTest {
         assertEquals(404, notFound.statusCode());
         assertEquals("API route not found", objectMapper.readTree(notFound.body()).get("message").asText());
 
+        HttpResponse<String> wrongMethod = get("/api/login", null);
+        assertEquals(404, wrongMethod.statusCode());
+        assertEquals("API route not found", objectMapper.readTree(wrongMethod.body()).get("message").asText());
+
         HttpResponse<String> malformed = post("/api/register", "{invalid-json", null);
         assertEquals(400, malformed.statusCode());
         assertEquals("Invalid request", objectMapper.readTree(malformed.body()).get("message").asText());
@@ -109,6 +113,17 @@ class AuthPhase1IntegrationTest {
         HttpResponse<String> tooLarge = post("/api/register", oversized, null);
         assertEquals(413, tooLarge.statusCode());
         assertEquals("Request is too large", objectMapper.readTree(tooLarge.body()).get("message").asText());
+
+        // Chunked uploads have no Content-Length header, so the limit must be enforced while reading.
+        HttpRequest chunked = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + port + "/api/register"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofInputStream(
+                        () -> new java.io.ByteArrayInputStream(oversized.getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+                .build();
+        HttpResponse<String> tooLargeChunked = httpClient.send(chunked, HttpResponse.BodyHandlers.ofString());
+        assertEquals(413, tooLargeChunked.statusCode());
+        assertEquals("Request is too large", objectMapper.readTree(tooLargeChunked.body()).get("message").asText());
 
         HttpResponse<String> logout = post("/api/logout", "{}", cookie);
         assertEquals(200, logout.statusCode());

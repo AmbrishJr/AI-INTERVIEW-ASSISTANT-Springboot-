@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -50,13 +52,34 @@ public class WebConfig {
                 return;
             }
 
-            try {
-                filterChain.doFilter(new LimitedRequestWrapper(request, maxBodyBytes), response);
-            } catch (PayloadTooLargeException ex) {
-                if (!response.isCommitted()) {
-                    writePayloadTooLarge(response);
-                }
+            // Buffer the (bounded) body so chunked requests without a Content-Length header are
+            // also rejected with 413 instead of surfacing as a generic JSON parse error (400).
+            byte[] body = readBody(request, maxBodyBytes);
+            if (body == null) {
+                writePayloadTooLarge(response);
+                return;
             }
+
+            filterChain.doFilter(new CachedBodyRequestWrapper(request, body), response);
+        }
+
+        private byte[] readBody(HttpServletRequest request, long maxBytes) throws IOException {
+            if (request.getContentLengthLong() == 0) {
+                return new byte[0];
+            }
+            ServletInputStream input = request.getInputStream();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            long total = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                total += read;
+                if (total > maxBytes) {
+                    return null;
+                }
+                output.write(buffer, 0, read);
+            }
+            return output.toByteArray();
         }
 
         private void writePayloadTooLarge(HttpServletResponse response) throws IOException {
@@ -67,58 +90,52 @@ public class WebConfig {
         }
     }
 
-    private static final class PayloadTooLargeException extends RuntimeException {
-    }
+    private static final class CachedBodyRequestWrapper extends HttpServletRequestWrapper {
 
-    private static final class LimitedRequestWrapper extends HttpServletRequestWrapper {
+        private final byte[] body;
 
-        private final long maxBytes;
-
-        LimitedRequestWrapper(HttpServletRequest request, long maxBytes) {
+        CachedBodyRequestWrapper(HttpServletRequest request, byte[] body) {
             super(request);
-            this.maxBytes = maxBytes;
+            this.body = body;
         }
 
         @Override
-        public ServletInputStream getInputStream() throws IOException {
-            ServletInputStream delegate = super.getInputStream();
-            return new ServletInputStream() {
-                private long readCount = 0;
+        public int getContentLength() {
+            return body.length;
+        }
 
+        @Override
+        public long getContentLengthLong() {
+            return body.length;
+        }
+
+        @Override
+        public ServletInputStream getInputStream() {
+            ByteArrayInputStream input = new ByteArrayInputStream(body);
+            return new ServletInputStream() {
                 @Override
-                public int read() throws IOException {
-                    int b = delegate.read();
-                    if (b != -1 && ++readCount > maxBytes) {
-                        throw new PayloadTooLargeException();
-                    }
-                    return b;
+                public int read() {
+                    return input.read();
                 }
 
                 @Override
-                public int read(byte[] b, int off, int len) throws IOException {
-                    int n = delegate.read(b, off, len);
-                    if (n > 0) {
-                        readCount += n;
-                        if (readCount > maxBytes) {
-                            throw new PayloadTooLargeException();
-                        }
-                    }
-                    return n;
+                public int read(byte[] b, int off, int len) {
+                    return input.read(b, off, len);
                 }
 
                 @Override
                 public boolean isFinished() {
-                    return delegate.isFinished();
+                    return input.available() == 0;
                 }
 
                 @Override
                 public boolean isReady() {
-                    return delegate.isReady();
+                    return true;
                 }
 
                 @Override
                 public void setReadListener(ReadListener readListener) {
-                    delegate.setReadListener(readListener);
+                    throw new UnsupportedOperationException("Async request bodies are not supported");
                 }
             };
         }

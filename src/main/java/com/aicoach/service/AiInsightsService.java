@@ -86,9 +86,11 @@ public class AiInsightsService {
     private String userPromptFor(AiInsightsRequest request) {
         String dataJson = toJson(request.data());
         String timeframe = (request.timeframe() == null || request.timeframe().isBlank())
-                ? null : request.timeframe();
+                ? null
+                : request.timeframe();
         String context = (request.context() == null || request.context().isBlank())
-                ? null : request.context();
+                ? null
+                : request.context();
 
         return switch (request.type()) {
             case "trend" -> "Analyze tech trends in this data for "
