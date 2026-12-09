@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: aicoach
+      POSTGRES_USER: aicoach
+      POSTGRES_PASSWORD: aicoach_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aicoach -d aicoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: postgresql://aicoach:aicoach_dev_password@postgres:5432/aicoach
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5000,http://localhost:5001}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
