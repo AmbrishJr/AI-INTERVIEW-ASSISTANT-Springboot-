@@ -38,8 +38,10 @@ flowchart LR
 
 - **Java 21** (`java -version` must report 21). On macOS with Homebrew:
   ```bash
+  brew install openjdk@21
   export JAVA_HOME=/opt/homebrew/opt/openjdk@21
   ```
+  If your default `java` is older, use `npm run dev:backend` — it finds JDK 21 automatically. The Maven build also fails with a clear "Java 21+ is required" message instead of a class-version error.
 - **Node.js 20.19+ / 22+** and npm
 
 ---
@@ -55,7 +57,11 @@ npm install
 
 Terminal 1 — backend on `http://localhost:3000` (H2 in-memory):
 ```bash
-./mvnw spring-boot:run
+npm run dev:backend
+```
+This is equivalent to `./mvnw spring-boot:run` but automatically selects JDK 21. If you prefer Maven directly:
+```bash
+JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./mvnw spring-boot:run
 ```
 Logs a warning that users are kept in memory and lost on restart.
 
@@ -72,7 +78,7 @@ Using a Node-style `DATABASE_URL` (automatically translated to `jdbc:postgresql:
 ```bash
 DATABASE_URL=postgresql://aicoach:secret@localhost:5432/aicoach \
 GROQ_API_KEY=your_groq_key \
-./mvnw spring-boot:run
+JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./mvnw spring-boot:run
 ```
 Or use standard Spring properties (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
 

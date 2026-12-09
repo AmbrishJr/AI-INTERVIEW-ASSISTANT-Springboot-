@@ -4,6 +4,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "dev:backend": "bash scripts/dev-backend.sh",
     "dev:client": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
