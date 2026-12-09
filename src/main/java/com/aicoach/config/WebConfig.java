@@ -18,6 +18,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -31,6 +32,16 @@ public class WebConfig {
         bean.setFilter(new RequestSizeLimitFilter(maxBodyBytes));
         bean.addUrlPatterns("/api/*");
         bean.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return bean;
+    }
+
+    @Bean
+    public FilterRegistrationBean<SpaFallbackFilter> spaFallbackFilter(ResourceLoader resourceLoader) {
+        FilterRegistrationBean<SpaFallbackFilter> bean = new FilterRegistrationBean<>();
+        bean.setFilter(new SpaFallbackFilter(resourceLoader));
+        bean.addUrlPatterns("/*");
+        // Run after Spring Security (-100) and the request-size filter.
+        bean.setOrder(0);
         return bean;
     }
 

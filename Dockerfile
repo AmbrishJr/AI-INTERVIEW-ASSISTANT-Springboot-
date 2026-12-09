@@ -1,3 +1,12 @@
+# Build the React frontend
+FROM node:22-alpine AS frontend
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY client client
+COPY components.json tsconfig.json vite.config.ts ./
+RUN npm run build
+
 # Build stage
 FROM eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
@@ -5,6 +14,7 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
 COPY src src
+COPY --from=frontend /app/dist dist
 RUN ./mvnw package -DskipTests -B
 
 # Runtime stage

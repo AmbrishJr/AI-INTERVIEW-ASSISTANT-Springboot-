@@ -1,7 +1,8 @@
-# AICoach — Spring Boot Backend
+# AICoach — Java Full-Stack Version
 
-Java 21 + Spring Boot drop-in replacement for the Node/Express backend of **AICoach – AI Interview Assistant**.  
-It preserves the exact `/api/**` contract, session-cookie authentication, BCrypt `$2b$10$` compatibility, error shapes, and port (`3000`) so the React frontend works without any changes, while adding Flyway-managed PostgreSQL persistence for interview session history.
+Java 21 + Spring Boot backend with the React/Vite frontend in the same project. It preserves the exact `/api/**` contract, session-cookie authentication, BCrypt `$2b$10$` compatibility, error shapes, and port (`3000`) of the Node/Express version, while adding Flyway-managed PostgreSQL persistence for interview session history.
+
+The SPA can run through Vite during development, or be packaged into the Spring Boot jar for a single deployable artifact at `http://localhost:3000`.
 
 ---
 
@@ -9,7 +10,7 @@ It preserves the exact `/api/**` contract, session-cookie authentication, BCrypt
 
 ```mermaid
 flowchart LR
-    Client["React SPA (port 5000)"] -->|"Vite proxy /api"| Filters["RequestLoggingFilter -> RequestSizeLimitFilter (128 KB)"]
+    Client["React SPA (Vite dev :5173 / jar :3000)"] -->|"/api"| Filters["RequestLoggingFilter -> RequestSizeLimitFilter (128 KB)"]
     Filters --> Security["Spring Security FilterChain (CORS, JSESSIONID, Auth)"]
     Security --> Controllers["REST Controllers (Auth, Chat, News, Analytics, AiInsights, Sessions, Product)"]
     Controllers --> Services["Services (User, Chat, News, NewsSummary, Analytics, AiInsights, Session)"]
@@ -22,43 +23,91 @@ flowchart LR
 
 ## Tech Stack
 
+- **Frontend**: React 19, TypeScript, Vite 7, Tailwind CSS 4, wouter, TanStack Query, Recharts, Radix UI
 - **Java 21 (LTS)**, Maven (`./mvnw` wrapper), no Lombok (Java `record`s for DTOs, constructor injection only)
+
 - **Spring Boot 3.4.5**: Web, Security, Data JPA (Hibernate), Bean Validation, Cache, Actuator (`/actuator/health`)
 - **Database**: PostgreSQL (production), H2 in PostgreSQL mode (local dev fallback & tests), **Flyway** migrations (`V1__create_users.sql`, `V2__create_interview_sessions.sql`)
 - **Caching**: Caffeine (`techNews` 5-minute TTL) + SHA-256-keyed 5-minute cache for `/api/ai/insights`
 - **AI**: Groq `/openai/v1/chat/completions` via `RestClient` (`openai/gpt-oss-20b`, `reasoning_effort: "low"`, 20s timeout, 1 retry)
-- **Testing**: JUnit 5, Spring Boot Test, MockMvc, `@DataJpaTest` (100% offline, zero real Groq/network calls)
+- **Testing**: JUnit 5, Spring Boot Test, MockMvc, `@DataJpaTest`; Node `--test` for frontend unit tests; Playwright for browser e2e (100% offline, zero real Groq/network calls)
+
+---
+
+## Prerequisites
+
+- **Java 21** (`java -version` must report 21). On macOS with Homebrew:
+  ```bash
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+  ```
+- **Node.js 20.19+ / 22+** and npm
 
 ---
 
 ## Running Locally
 
-### 1. Without PostgreSQL (`dev` profile, H2 in-memory)
+### 1. Development (H2 in-memory + Vite hot reload)
+
+Install frontend dependencies once:
+```bash
+npm install
+```
+
+Terminal 1 — backend on `http://localhost:3000` (H2 in-memory):
 ```bash
 ./mvnw spring-boot:run
 ```
-Starts on `http://localhost:3000`. Logs a warning that users are kept in memory and lost on restart.
+Logs a warning that users are kept in memory and lost on restart.
 
-### 2. With PostgreSQL
+Terminal 2 — frontend on `http://localhost:5173`, proxying `/api` to port 3000:
+```bash
+npm run dev:client
+```
+
+Open `http://localhost:5173` — login, register, AI coach chat, news, analytics, and sessions all talk to Spring Boot.
+
+### 2. Development with PostgreSQL
+
 Using a Node-style `DATABASE_URL` (automatically translated to `jdbc:postgresql://...` by `EnvironmentVariablePostProcessor`):
 ```bash
 DATABASE_URL=postgresql://aicoach:secret@localhost:5432/aicoach \
 GROQ_API_KEY=your_groq_key \
 ./mvnw spring-boot:run
 ```
-Or using standard Spring properties (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
+Or use standard Spring properties (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
 
-### 3. With Docker Compose (App + PostgreSQL 16)
+### 3. Production single jar (frontend packaged inside Spring Boot)
+
+```bash
+npm install
+npm run build
+./mvnw clean package
+java -jar target/ai-interview-assistant-0.1.0-SNAPSHOT.jar
+```
+
+Open `http://localhost:3000`. The Maven build copies `dist/public` into `target/classes/static`, so the UI, static assets, and `/api/**` are all served from the same process. Set `SPRING_PROFILES_ACTIVE=prod` together with a PostgreSQL `DATABASE_URL` (the `prod` profile rejects non-PostgreSQL datasources).
+
+### 4. With Docker Compose (App + PostgreSQL 16)
+
 ```bash
 GROQ_API_KEY=your_groq_key docker compose up --build
 ```
 
-### 4. Pointing the React Frontend at This Backend
-In the frontend repo root, Vite already proxies `/api` to `http://localhost:3000`:
+The image builds the frontend in a Node stage, packages it into the Spring Boot jar, and serves everything on port `3000`.
+
+---
+
+## Tests
+
 ```bash
-npm run dev:client
+./mvnw clean verify          # Java integration + unit tests (21 tests, no network)
+npm run check                # TypeScript type check
+npm test                     # frontend unit tests
+npx playwright install chromium   # once per machine, then:
+npm run test:e2e             # Playwright e2e (starts Spring Boot + Vite on ports 3101/3100)
 ```
-Open `http://localhost:5000` — login, register, AI coach chat, news, and analytics all talk directly to Spring Boot.
+
+The e2e suite is fully offline: it uses the `dev` H2 profile, an empty `GROQ_API_KEY` (AI features deliberately return `503`), and a dedicated backend port so it never collides with a running dev server.
 
 ---
 
@@ -74,8 +123,9 @@ Open `http://localhost:5000` — login, register, AI coach chat, news, and analy
 | `SPRING_DATASOURCE_PASSWORD` | *(empty)* | DB password |
 | `GROQ_API_KEY` | *(empty)* | Groq API key; if missing, AI endpoints return `503` |
 | `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model name |
-| `CORS_ORIGINS` | `http://localhost:5000,http://localhost:5001` | Comma-separated allowed origins with credentials |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:5000,http://localhost:5001` | Comma-separated allowed origins with credentials |
 | `TRUST_PROXY` | `0` | Set to `1` to enable `server.forward-headers-strategy=native` behind an HTTPS reverse proxy |
+| `VITE_API_TARGET` | `http://localhost:3000` | Vite dev-server proxy target for `/api` (frontend only) |
 
 > **Note on `SESSION_SECRET`:** Unlike Express (`express-session` signing cookies client-side), Spring Boot stores session state server-side in `HttpSession` and sends only an opaque random `JSESSIONID` token, so `SESSION_SECRET` is not needed.
 
