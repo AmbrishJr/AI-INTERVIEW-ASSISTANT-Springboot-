@@ -57,6 +57,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiErrorResponse("API route not found"));
     }
 
+    @ExceptionHandler(AiNotConfiguredException.class)
+    public ResponseEntity<ApiErrorResponse> handleAiNotConfigured(AiNotConfiguredException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ApiErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(AiInvalidResponseException.class)
+    public ResponseEntity<ApiErrorResponse> handleAiInvalidResponse(AiInvalidResponseException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(new ApiErrorResponse(ex.getMessage()));
+    }
+
+    @ExceptionHandler(AiCallFailedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAiCallFailed(AiCallFailedException ex) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiErrorResponse(ex.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex) {
         log.error("Unhandled exception during request processing", ex);

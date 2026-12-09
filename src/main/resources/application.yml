@@ -35,3 +35,10 @@ app:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5000,http://localhost:5001}
   request:
     max-body-bytes: 131072
+  ai:
+    base-url: https://api.groq.com/openai
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:openai/gpt-oss-20b}
+    reasoning-effort: low
+    timeout-seconds: 20
+    max-retries: 1
